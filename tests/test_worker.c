@@ -35,9 +35,20 @@ int main(void) {
     assert(n1 != a);
     assert(n_min == process_micro_task(INT_MIN, 1));
 
+    /* Negative chunks edge cases (current kernel behavior is deterministic) */
+    int c_neg1_t1 = process_micro_task(1, -1);
+    int c_neg1_t1_rep = process_micro_task(1, -1);
+    int c_neg10_t1 = process_micro_task(1, -10);
+    int c_min_chunks = process_micro_task(1, INT_MIN);
+
+    assert(c_neg1_t1 == c_neg1_t1_rep);
+    assert(c_neg1_t1 != a);
+    assert(c_neg10_t1 == process_micro_task(1, -10));
+    assert(c_min_chunks == process_micro_task(1, INT_MIN));
+
     printf(
-        "native worker test passed: task1=%d task2=%d z0=%d n1=%d n2=%d\n",
-        a, c, z0, n1, n2
+        "native worker test passed: task1=%d task2=%d z0=%d n1=%d n2=%d c_neg1=%d\n",
+        a, c, z0, n1, n2, c_neg1_t1
     );
     return 0;
 }
