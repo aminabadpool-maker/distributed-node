@@ -43,6 +43,7 @@ int main(void) {
     assert(c_neg1_t1 == 0);
     assert(c_neg10_t1 == 0);
     assert(c_min_chunks == 0);
+    assert(process_micro_task(1, 100001) == 0);
 
     printf(
         "native worker test passed: task1=%d task2=%d z0=%d n1=%d n2=%d c_neg1=%d\n",

@@ -6,7 +6,7 @@ Experimental edge-compute prototype using C and WebAssembly for synthetic worklo
 - This repository is an engineering prototype for distributed compute primitives and **not** a clinical, diagnostic, or therapeutic system.
 - **Synthetic data boundary:** Only synthetic inputs (such as deterministic `task_id` and `chunks` counts) are permitted. Never upload patient records, PHI, DICOM/imaging dumps, genetic identifiers, or sensitive medical data into this repository, test fixtures, or unverified browser workers.
 - Native tests isolate Emscripten symbols via a mock header under `tests/emscripten/emscripten.h` so `src/worker.c` stays free of test-only macros.
-- **Negative `chunks` behavior:** `src/worker.c` does not reject negative `chunks` and can collide across `task_id` values when `chunks < 0`; `tests/test_worker.c` asserts deterministic repetition for `-1`, `-10`, and `INT_MIN`, while `web/wasm-worker.js` rejects `chunks < 0` at the worker boundary.
+- **Input boundaries:** `task_id` must fit signed 32-bit integers and `chunks` must be between `0` and `100000`. The C kernel and browser Worker both enforce these limits; `chunks <= 0` and oversized inputs return `0`.
 
 ## Compiler, Standard & Flags
 - **Native verification:** C11-compatible `gcc` or `clang` (tested on Linux Mint and Android Termux `aarch64`).

@@ -12,7 +12,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "[ci] build & run native-test with strict flags"
-make native-test CFLAGS="-O3 -Wall -Wextra -Werror -Itests -Isrc"
+make native-test CFLAGS="-std=c11 -O3 -Wall -Wextra -Werror -Itests -Isrc"
 
 echo "[ci] worker contract check"
 rc=0

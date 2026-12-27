@@ -1,5 +1,8 @@
 let wasmInstance = null;
 let wasmInitPromise = null;
+const INT32_MIN = -(2 ** 31);
+const INT32_MAX = 2 ** 31 - 1;
+const MAX_SYNTHETIC_CHUNKS = 100000;
 
 function makeError(code, message, details = null) {
   return { code, message, details };
@@ -70,11 +73,15 @@ function validateRunPayload(taskId, chunks) {
   const issues = [];
   if (!Number.isInteger(taskId)) {
     issues.push({ field: "taskId", reason: "must_be_integer", received: taskId });
+  } else if (taskId < INT32_MIN || taskId > INT32_MAX) {
+    issues.push({ field: "taskId", reason: "must_be_int32", received: taskId });
   }
   if (!Number.isInteger(chunks)) {
     issues.push({ field: "chunks", reason: "must_be_integer", received: chunks });
   } else if (chunks < 0) {
     issues.push({ field: "chunks", reason: "must_be_non_negative", received: chunks });
+  } else if (chunks > MAX_SYNTHETIC_CHUNKS) {
+    issues.push({ field: "chunks", reason: "must_not_exceed_100000", received: chunks });
   }
   if (issues.length > 0) {
     throw makeError(

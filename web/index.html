@@ -20,11 +20,11 @@
   <form id="task-form" class="row">
     <label>
       Task ID
-      <input id="task-id" type="number" step="1" value="1" required />
+      <input id="task-id" type="number" step="1" min="-2147483648" max="2147483647" value="1" required />
     </label>
     <label>
       Chunks
-      <input id="chunks" type="number" step="1" min="0" value="10" required />
+      <input id="chunks" type="number" step="1" min="0" max="100000" value="10" required />
     </label>
     <label>
       Timeout (ms)
@@ -75,6 +75,8 @@
           pending.delete(id);
           entry.reject(structured);
         }
+        w.terminate();
+        worker = createWorker();
         statusEl.textContent = `Error: ${formatStructuredError(structured)}`;
         runBtn.disabled = false;
       });
@@ -111,15 +113,26 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const taskId = Number.parseInt(document.getElementById("task-id").value, 10);
-      const chunks = Number.parseInt(document.getElementById("chunks").value, 10);
-      const timeoutMs = Number.parseInt(document.getElementById("timeout-ms").value, 10);
+      const taskIdText = document.getElementById("task-id").value.trim();
+      const chunksText = document.getElementById("chunks").value.trim();
+      const timeoutText = document.getElementById("timeout-ms").value.trim();
+      const integerPattern = /^-?\d+$/;
+      const taskId = integerPattern.test(taskIdText) ? Number(taskIdText) : NaN;
+      const chunks = integerPattern.test(chunksText) ? Number(chunksText) : NaN;
+      const timeoutMs = integerPattern.test(timeoutText) ? Number(timeoutText) : NaN;
 
-      if (!Number.isInteger(taskId) || !Number.isInteger(chunks) || chunks < 0) {
+      if (
+        !Number.isSafeInteger(taskId) ||
+        taskId < -2147483648 ||
+        taskId > 2147483647 ||
+        !Number.isSafeInteger(chunks) ||
+        chunks < 0 ||
+        chunks > 100000
+      ) {
         const err = {
           code: "INVALID_TASK_INPUT",
           message: "Synthetic task parameters failed validation",
-          details: { taskId, chunks },
+          details: { taskId: taskIdText, chunks: chunksText },
         };
         statusEl.textContent = `Error: ${formatStructuredError(err)}`;
         return;

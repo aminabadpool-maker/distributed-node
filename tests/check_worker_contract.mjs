@@ -77,6 +77,8 @@ const cases = [
   { data: null, expectCode: "INVALID_REQUEST" },
   { data: { requestId: 1, type: "bogus" }, expectCode: "UNSUPPORTED_MESSAGE_TYPE" },
   { data: { requestId: 2, type: "run", taskId: 1, chunks: -1 }, expectCode: "INVALID_TASK_INPUT" },
+  { data: { requestId: 5, type: "run", taskId: 2147483648, chunks: 1 }, expectCode: "INVALID_TASK_INPUT" },
+  { data: { requestId: 6, type: "run", taskId: 1, chunks: 100001 }, expectCode: "INVALID_TASK_INPUT" },
   { data: { requestId: 3, type: "init" }, expectCode: "WASM_FETCH_FAILED" },
   {
     data: { requestId: 4, type: "init" },
