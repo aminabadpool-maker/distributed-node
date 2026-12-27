@@ -4,17 +4,26 @@ Experimental edge-compute prototype using C and WebAssembly for synthetic worklo
 
 ## Research & Safety Scope
 - This repository is an engineering prototype for distributed compute primitives and **not** a clinical, diagnostic, or therapeutic system.
-- Never upload patient records, PHI, or sensitive medical data into this repository or unverified browser workers.
+- **Synthetic data boundary:** Only synthetic inputs (such as deterministic `task_id` and `chunks` counts) are permitted. Never upload patient records, PHI, DICOM/imaging dumps, genetic identifiers, or sensitive medical data into this repository, test fixtures, or unverified browser workers.
+- Native tests isolate Emscripten symbols via a mock header under `tests/emscripten/emscripten.h` so `src/worker.c` stays free of test-only macros.
+
+## Compiler, Standard & Flags
+- **Native verification:** C11-compatible `gcc` or `clang` (tested on Linux Mint and Android Termux `aarch64`).
+- **Strict compile flags:** `-O3 -Wall -Wextra -Werror` (plus `-std=c11` when overriding `CFLAGS`, e.g., `CFLAGS="-std=c11 -O3 -Wall -Wextra -Werror"`).
+- **WebAssembly target:** Emscripten (`emcc`) targeting standalone `wasm32` (`-O3 -s WASM=1 -s "EXPORTED_FUNCTIONS=['_process_micro_task']" --no-entry`). Exact `gcc`/`clang` and `emcc` versions are environment-dependent; check with `cc --version` and `emcc --version`.
 
 ## Structure
 - `src/worker.c`: C compute kernel exporting `process_micro_task`.
 - `web/index.html`: Browser harness that fetches and instantiates `./worker.wasm` with error reporting.
-- `tests/test_worker.c`: Native C test harness (no Emscripten required).
+- `tests/emscripten/emscripten.h`: Minimal stub header for native test compilation without Emscripten.
+- `tests/test_worker.c`: Native C determinism and regression harness.
+- `build/`: Out-of-tree native build artifacts (gitignored).
 - `Makefile`: Targets for `wasm`, `native-test`, and `clean`.
 
 ## Usage
-```
-make native-test   # Local verification without emcc
-make wasm          # Requires Emscripten (emcc)
-make clean
+```bash
+make native-test                              # Local verification without emcc (outputs build/test_worker_native)
+CFLAGS="-std=c11 -O3 -Wall -Wextra -Werror" make native-test
+make wasm                                     # Requires Emscripten (emcc) -> web/worker.wasm
+make clean                                    # Removes build/ and generated WASM artifacts
 ```
