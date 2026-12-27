@@ -1,0 +1,5 @@
+# Build outputs
+web/worker.wasm
+*.wasm
+*.o
+*.out
