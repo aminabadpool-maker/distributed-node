@@ -1,5 +1,5 @@
 CC ?= gcc
-CFLAGS ?= -O3 -Wall -Wextra -Werror
+CFLAGS ?= -std=c11 -O3 -Wall -Wextra -Werror
 EMCC ?= emcc
 
 BUILD_DIR := build
