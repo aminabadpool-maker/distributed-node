@@ -1,13 +1,20 @@
 # Distributed Medical Computing Node
 
-Early proof-of-concept (PoC) for edge computing experiments using C and WebAssembly.
+Experimental edge-compute prototype using C and WebAssembly for synthetic workload verification.
 
-## Current Status
-- `src/worker.c`: Contains a deterministic stub function (`process_micro_task`) annotated with `EMSCRIPTEN_KEEPALIVE`. Verified locally with a mocked `emscripten/emscripten.h` header under `-O3 -Wall -Wextra -Werror`.
-- `Makefile`: Targets `web/worker.wasm` via Emscripten (`emcc`).
-- `web/index.html`: Static placeholder UI; not yet wired to load `worker.wasm`.
+## Research & Safety Scope
+- This repository is an engineering prototype for distributed compute primitives and **not** a clinical, diagnostic, or therapeutic system.
+- Never upload patient records, PHI, or sensitive medical data into this repository or unverified browser workers.
 
-## Build
-Requires Emscripten (`emcc`):
+## Structure
+- `src/worker.c`: C compute kernel exporting `process_micro_task`.
+- `web/index.html`: Browser harness that fetches and instantiates `./worker.wasm` with error reporting.
+- `tests/test_worker.c`: Native C test harness (no Emscripten required).
+- `Makefile`: Targets for `wasm`, `native-test`, and `clean`.
 
-make
+## Usage
+```
+make native-test   # Local verification without emcc
+make wasm          # Requires Emscripten (emcc)
+make clean
+```
