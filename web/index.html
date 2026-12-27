@@ -1,53 +1,100 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Distributed Node — WASM Worker</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Distributed Node — Synthetic WASM Worker</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
+    label { display: flex; flex-direction: column; font-size: 0.9rem; gap: 0.25rem; }
+    input { padding: 0.45rem 0.6rem; width: 10rem; }
+    button { padding: 0.55rem 1rem; cursor: pointer; }
+    pre { background: #111; color: #eee; padding: 1rem; border-radius: 6px; overflow: auto; }
+  </style>
 </head>
 <body>
-  <h1>Distributed Node</h1>
-  <p>Experimental edge compute prototype (synthetic workload only).</p>
+  <h1>Distributed Node (Synthetic Edge PoC)</h1>
+  <p>Compute runs off the main thread inside <code>./wasm-worker.js</code> using synthetic parameters only.</p>
 
-  <label>Task ID: <input id="taskId" type="number" value="1" min="0" /></label>
-  <label>Chunks: <input id="chunks" type="number" value="10" min="1" max="5000" /></label>
-  <button id="runBtn" type="button">Run</button>
+  <form id="task-form" class="row">
+    <label>
+      Task ID
+      <input id="task-id" type="number" step="1" value="1" required />
+    </label>
+    <label>
+      Chunks
+      <input id="chunks" type="number" step="1" min="0" value="10" required />
+    </label>
+    <button id="run-btn" type="submit">Run in Worker</button>
+  </form>
 
-  <pre id="status">Idle</pre>
+  <pre id="status">Worker status: initializing...</pre>
 
   <script>
+    const form = document.getElementById("task-form");
+    const runBtn = document.getElementById("run-btn");
     const statusEl = document.getElementById("status");
-    const runBtn = document.getElementById("runBtn");
-    let wasmExports = null;
 
-    async function loadWasm() {
-      if (wasmExports) return wasmExports;
-      const response = await fetch("./worker.wasm", { cache: "no-store" });
-      if (!response.ok) {
-        throw new Error(`Failed to fetch worker.wasm (HTTP ${response.status}). Build it with 'make wasm'.`);
-      }
-      const bytes = await response.arrayBuffer();
-      const { instance } = await WebAssembly.instantiate(bytes, {});
-      wasmExports = instance.exports;
-      if (typeof wasmExports.process_micro_task !== "function") {
-        throw new Error("Missing exported function: process_micro_task");
-      }
-      return wasmExports;
+    const pending = new Map();
+    let seq = 0;
+
+    const worker = new Worker("./wasm-worker.js");
+
+    function callWorker(payload) {
+      const requestId = ++seq;
+      return new Promise((resolve, reject) => {
+        pending.set(requestId, { resolve, reject });
+        worker.postMessage({ requestId, ...payload });
+      });
     }
 
-    runBtn.addEventListener("click", async () => {
+    worker.addEventListener("message", (event) => {
+      const { requestId, ok, result, error } = event.data || {};
+      const entry = pending.get(requestId);
+      if (!entry) return;
+      pending.delete(requestId);
+      if (ok) resolveEntry(entry, result);
+      else entry.reject(new Error(error || "Worker execution failed"));
+    });
+
+    function resolveEntry(entry, result) {
+      entry.resolve(result);
+    }
+
+    worker.addEventListener("error", (event) => {
+      statusEl.textContent = `Worker error: ${event.message || "unknown"}`;
+      runBtn.disabled = false;
+    });
+
+    callWorker({ type: "init" })
+      .then(() => {
+        statusEl.textContent = "Worker ready (./worker.wasm will load on first run).";
+      })
+      .catch((err) => {
+        statusEl.textContent = `Init warning: ${err.message}`;
+      });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const taskId = Number.parseInt(document.getElementById("task-id").value, 10);
+      const chunks = Number.parseInt(document.getElementById("chunks").value, 10);
+
+      if (!Number.isInteger(taskId) || !Number.isInteger(chunks) || chunks < 0) {
+        statusEl.textContent = "Invalid input: taskId must be integer and chunks >= 0.";
+        return;
+      }
+
       runBtn.disabled = true;
-      statusEl.textContent = "Loading WASM module...";
+      const t0 = performance.now();
+      statusEl.textContent = `Running task_id=${taskId}, chunks=${chunks} in Web Worker...`;
+
       try {
-        const exports = await loadWasm();
-        const id = Number.parseInt(document.getElementById("taskId").value, 10) || 0;
-        const c = Math.min(Math.max(Number.parseInt(document.getElementById("chunks").value, 10) || 1, 1), 5000);
-        const t0 = performance.now();
-        const result = exports.process_micro_task(id, c);
+        const result = await callWorker({ type: "run", taskId, chunks });
         const elapsedMs = (performance.now() - t0).toFixed(2);
-        statusEl.textContent = `OK | id=${id} chunks=${c} result=${result} (${elapsedMs} ms)`;
+        statusEl.textContent = `Result: ${result} (task_id=${taskId}, chunks=${chunks}, ${elapsedMs} ms)`;
       } catch (err) {
-        statusEl.textContent = `ERROR: ${err.message}`;
+        statusEl.textContent = `Error: ${err.message}`;
       } finally {
         runBtn.disabled = false;
       }
