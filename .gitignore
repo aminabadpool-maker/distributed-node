@@ -3,3 +3,11 @@ web/worker.wasm
 *.wasm
 *.o
 *.out
+# Build & test artifacts
+build/
+tests/test_worker_native
+*.so
+*.a
+*~
+*.bak
+.DS_Store
