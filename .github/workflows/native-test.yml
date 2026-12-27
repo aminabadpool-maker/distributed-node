@@ -11,5 +11,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run strict native C test
-        run: make native-test
+      - name: Run native CI script
+        run: ./scripts/ci-native.sh
