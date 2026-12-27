@@ -35,11 +35,15 @@ for (const code of requiredCodes) {
 }
 
 const messages = [];
+let fetchSucceeds = false;
 const sandbox = {
   console,
   fetch: async () => ({
-    ok: false,
-    status: 404,
+    ok: fetchSucceeds,
+    status: fetchSucceeds ? 200 : 404,
+    clone() {
+      return this;
+    },
     arrayBuffer: async () => new ArrayBuffer(0),
   }),
   WebAssembly: {
@@ -53,6 +57,9 @@ const sandbox = {
   self: {
     onmessage: null,
     onerror: null,
+    addEventListener(type, handler) {
+      if (type === "message") this.onmessage = handler;
+    },
     postMessage(msg) {
       messages.push(msg);
     },
@@ -70,10 +77,16 @@ const cases = [
   { data: null, expectCode: "INVALID_REQUEST" },
   { data: { requestId: 1, type: "bogus" }, expectCode: "UNSUPPORTED_MESSAGE_TYPE" },
   { data: { requestId: 2, type: "run", taskId: 1, chunks: -1 }, expectCode: "INVALID_TASK_INPUT" },
-  { data: { requestId: 3, type: "init" }, expectCode: "WASM_INIT_FAILED" },
+  { data: { requestId: 3, type: "init" }, expectCode: "WASM_FETCH_FAILED" },
+  {
+    data: { requestId: 4, type: "init" },
+    expectCode: "WASM_INIT_FAILED",
+    fetchSucceeds: true,
+  },
 ];
 
 for (const c of cases) {
+  fetchSucceeds = Boolean(c.fetchSucceeds);
   messages.length = 0;
   sandbox.self.onmessage({ data: c.data });
   await new Promise((r) => setTimeout(r, 10));
