@@ -6,7 +6,7 @@ BUILD_DIR := build
 WASM_OUT := web/worker.wasm
 NATIVE_TEST := $(BUILD_DIR)/test_worker_native
 
-.PHONY: all wasm native-test clean
+.PHONY: all wasm native-test clean ci-local
 
 all: wasm
 
@@ -20,3 +20,5 @@ native-test:
 
 clean:
 	rm -rf $(BUILD_DIR) $(WASM_OUT) tests/test_worker_native
+ci-local:
+	@bash scripts/ci-native.sh
