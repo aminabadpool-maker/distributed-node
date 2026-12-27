@@ -28,3 +28,11 @@ CFLAGS="-std=c11 -O3 -Wall -Wextra -Werror" make native-test
 make wasm                                     # Requires Emscripten (emcc) -> web/worker.wasm
 make clean                                    # Removes build/ and generated WASM artifacts
 ```
+
+## Web Worker Contract, Errors & Timeout
+- **Messages (`web/index.html` -> `web/wasm-worker.js`):**
+  - `{ requestId, type: "init" }`: fetches and instantiates `./worker.wasm` (with streaming fallback to `arrayBuffer`) and verifies the `process_micro_task` export.
+  - `{ requestId, type: "run", taskId, chunks }`: validates integer inputs (`chunks >= 0` at the worker boundary) and executes `process_micro_task` off the main thread.
+- **Responses:** `{ requestId, ok: true, ready: true }` for `init`, `{ requestId, ok: true, result }` for `run`, or `{ requestId, ok: false, error: { code, message, details } }`.
+- **Structured error codes:** `INVALID_REQUEST`, `INVALID_TASK_INPUT`, `UNSUPPORTED_MESSAGE_TYPE`, `WASM_FETCH_FAILED`, `WASM_EXPORT_MISSING`, `WASM_INIT_FAILED`, `WASM_EXEC_ERROR`, `WORKER_RUNTIME_ERROR`, `WORKER_TIMEOUT`.
+- **Timeout & recovery:** `web/index.html` enforces a per-request `timeoutMs` timer (default `5000 ms`, minimum `100 ms`). On timeout, it rejects the pending promise with `WORKER_TIMEOUT`, clears the stale entry, terminates the hung Worker, and spawns a fresh `Worker("./wasm-worker.js")`.
